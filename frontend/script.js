@@ -1,3 +1,4 @@
+
 const chatBox = document.getElementById("chat-box");
 const userInput = document.getElementById("user-input");
 const sendBtn = document.getElementById("send-btn");
@@ -5,15 +6,29 @@ const micBtn = document.getElementById("mic-btn");
 const voiceLang = document.getElementById("voice-lang");
 const voiceStatus = document.getElementById("voice-status");
 
-// Same address when the backend serves the page, otherwise call port 5000.
-const API_URL = location.port === "5000"
-    ? "/api/chat"
-    : "https://my-first-chat-application-1.onrender.com/";
+const API_URL = "https://my-first-chat-application-1.onrender.com/api/chat";
 
 let conversation = [];
 
+const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+let recognition = null;
+let isListening = false;
+let autoSend = false;
+
+const VOICE_ERRORS = {
+    "not-allowed": "Microphone is blocked. Allow microphone access.",
+    "service-not-allowed": "Speech recognition is not allowed.",
+    "no-speech": "No speech detected. Please try again.",
+    "audio-capture": "No microphone found.",
+    "network": "Voice service unavailable. Check your internet.",
+    "language-not-supported": "This language is not supported."
+};
+
 function addMessage(text, sender) {
     const message = document.createElement("div");
+
     message.classList.add("message", sender);
     message.textContent = text;
 
@@ -37,6 +52,7 @@ async function sendMessage() {
 
     userInput.value = "";
     voiceStatus.textContent = "";
+
     sendBtn.disabled = true;
     micBtn.disabled = true;
 
@@ -59,6 +75,10 @@ async function sendMessage() {
             throw new Error(data.error || "Something went wrong.");
         }
 
+        if (!data.reply) {
+            throw new Error("No response received from the server.");
+        }
+
         loadingMessage.textContent = data.reply;
 
         conversation.push({
@@ -67,53 +87,56 @@ async function sendMessage() {
         });
 
     } catch (error) {
-        conversation.pop(); // do not keep a question that got no answer
-        loadingMessage.textContent = error.message === "Failed to fetch"
-            ? "Cannot reach the server. Is the backend running?"
-            : error.message;
-    }
+        console.error("Chat Error:", error);
 
-    chatBox.scrollTop = chatBox.scrollHeight;
-    sendBtn.disabled = false;
-    micBtn.disabled = !SpeechRecognition;
-    userInput.focus();
+        conversation.pop();
+
+        loadingMessage.textContent =
+            error.message === "Failed to fetch"
+                ? "Cannot connect to the server. Please try again."
+                : error.message;
+
+    } finally {
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        sendBtn.disabled = false;
+        micBtn.disabled = !SpeechRecognition;
+
+        userInput.focus();
+    }
 }
 
-/* ---------- Voice input (Web Speech API, built into the browser) ---------- */
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
-let recognition = null;
-let isListening = false;
-let autoSend = false;
-
-const VOICE_ERRORS = {
-    "not-allowed": "Microphone is blocked. Allow it from the icon near the address bar.",
-    "service-not-allowed": "Speech recognition is not allowed in this browser.",
-    "no-speech": "I did not hear anything. Tap the mic and try again.",
-    "audio-capture": "No microphone found.",
-    "network": "Voice service unreachable. Check your internet or use Chrome / Edge.",
-    "language-not-supported": "This language is not supported by your browser."
-};
+/* VOICE INPUT */
 
 function setListening(value) {
     isListening = value;
+
     micBtn.classList.toggle("listening", value);
+
     micBtn.textContent = value ? "⏹️" : "🎤";
-    micBtn.setAttribute("aria-label", value ? "Stop listening" : "Speak your question");
+
+    micBtn.setAttribute(
+        "aria-label",
+        value ? "Stop listening" : "Speak your question"
+    );
 }
 
 function startListening() {
+    if (!SpeechRecognition || sendBtn.disabled) return;
+
     recognition = new SpeechRecognition();
+
     recognition.lang = voiceLang.value;
-    recognition.interimResults = true; // show words while you speak
-    recognition.continuous = false;    // stops when you pause
+    recognition.interimResults = true;
+    recognition.continuous = false;
 
     const typedText = userInput.value.trim();
+
     autoSend = false;
 
     recognition.onstart = () => {
         setListening(true);
-        voiceStatus.textContent = "🎙️ Listening... speak now";
+        voiceStatus.textContent = "🎙️ Listening... Speak now";
     };
 
     recognition.onresult = (event) => {
@@ -121,30 +144,50 @@ function startListening() {
             .map(result => result[0].transcript)
             .join("");
 
-        userInput.value = typedText ? `${typedText} ${spoken}` : spoken;
+        userInput.value = typedText
+            ? `${typedText} ${spoken}`
+            : spoken;
+
         autoSend = true;
     };
 
     recognition.onerror = (event) => {
         autoSend = false;
+
         if (event.error !== "aborted") {
-            voiceStatus.textContent = VOICE_ERRORS[event.error] || `Voice error: ${event.error}`;
+            voiceStatus.textContent =
+                VOICE_ERRORS[event.error] ||
+                `Voice error: ${event.error}`;
         }
     };
 
     recognition.onend = () => {
         setListening(false);
-        if (voiceStatus.textContent.startsWith("🎙️")) voiceStatus.textContent = "";
-        if (autoSend) sendMessage(); // question goes to the bot automatically
+
+        if (voiceStatus.textContent.startsWith("🎙️")) {
+            voiceStatus.textContent = "";
+        }
+
+        if (autoSend) {
+            autoSend = false;
+            sendMessage();
+        }
     };
 
-    recognition.start();
+    try {
+        recognition.start();
+    } catch (error) {
+        setListening(false);
+        voiceStatus.textContent = "Unable to start microphone.";
+    }
 }
+
+/* MICROPHONE BUTTON */
 
 if (SpeechRecognition) {
     micBtn.addEventListener("click", () => {
         if (isListening) {
-            recognition.stop(); // finish now and send what was heard
+            recognition.stop();
         } else {
             startListening();
         }
@@ -152,16 +195,21 @@ if (SpeechRecognition) {
 } else {
     micBtn.disabled = true;
     micBtn.title = "Voice input is not supported in this browser";
-    voiceStatus.textContent = "Voice input needs Chrome, Edge or Safari.";
+
+    voiceStatus.textContent =
+        "Voice input needs Chrome, Edge or Safari.";
 }
 
-// If the user sends by hand while the mic is on, stop the mic first.
+/* SEND MESSAGE */
+
 function sendTyped() {
-    if (isListening) {
+    if (isListening && recognition) {
         autoSend = false;
+
         recognition.onresult = null;
         recognition.abort();
     }
+
     sendMessage();
 }
 
