@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Varun Chatbot</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ===== Nature scenery (pure SVG, no image files needed) ===== -->
+    <div class="scenery" aria-hidden="true">
+        <div class="sun"></div>
+        <div class="cloud c1"></div>
+        <div class="cloud c2"></div>
+        <div class="cloud c3"></div>
+
+        <!-- Mountains, hills and lake -->
+        <svg class="land" viewBox="0 0 1440 500" preserveAspectRatio="none">
+            <path fill="#8fb8c9" d="M0 260 L200 80 L360 220 L560 40 L780 240 L980 90 L1180 230 L1320 130 L1440 220 V500 H0Z"/>
+            <path fill="#fff" d="M515 80 L560 40 L608 82 L580 74 L560 92 L540 72Z M945 116 L980 90 L1018 117 L995 112 L980 126 L965 110Z"/>
+            <path fill="#6fae75" d="M0 270 Q240 170 500 265 T1000 260 T1440 240 V500 H0Z"/>
+            <path fill="#4c9158" d="M0 320 Q300 260 700 325 T1440 300 V500 H0Z"/>
+            <path fill="#3d9fc4" d="M0 370 Q360 335 720 370 T1440 360 V500 H0Z"/>
+        </svg>
+
+        <!-- Water ripples and fish -->
+        <div class="ripple r1"></div>
+        <div class="ripple r2"></div>
+        <div class="ripple r3"></div>
+        <div class="fish">🐟</div>
+        <div class="duck">🦆</div>
+
+        <!-- Trees on both sides -->
+        <svg width="0" height="0">
+            <symbol id="pine" viewBox="0 0 100 160">
+                <rect x="44" y="125" width="12" height="35" fill="#6b4226"/>
+                <path d="M50 0 L82 55 H66 L92 100 H72 L98 135 H2 L28 100 H8 L34 55 H18Z" fill="#1f6b42"/>
+            </symbol>
+            <symbol id="oak" viewBox="0 0 140 160">
+                <path d="M62 160 L66 95 L46 70 L54 66 L70 84 L86 62 L94 68 L76 96 L80 160Z" fill="#7a4a29"/>
+                <g fill="#2f8a4a"><circle cx="40" cy="62" r="32"/><circle cx="100" cy="62" r="32"/><circle cx="70" cy="38" r="36"/></g>
+                <g fill="#47a85c"><circle cx="54" cy="50" r="20"/><circle cx="90" cy="46" r="18"/></g>
+            </symbol>
+        </svg>
+        <div class="grove left">
+            <svg class="tree big"><use href="#oak"/></svg>
+            <svg class="tree small"><use href="#pine"/></svg>
+        </div>
+        <div class="grove right">
+            <svg class="tree small"><use href="#oak"/></svg>
+            <svg class="tree big"><use href="#pine"/></svg>
+        </div>
+
+        <!-- Flying birds -->
+        <svg width="0" height="0">
+            <symbol id="bird" viewBox="0 0 60 30">
+                <path d="M2 14 Q16 0 30 18 Q44 0 58 14 Q44 9 30 25 Q16 9 2 14Z" fill="#23404a"/>
+            </symbol>
+        </svg>
+        <svg class="bird b1"><use href="#bird"/></svg>
+        <svg class="bird b2"><use href="#bird"/></svg>
+        <svg class="bird b3"><use href="#bird"/></svg>
+
+        <!-- Butterflies, flowers and falling leaves -->
+        <div class="butterfly f1">🦋</div>
+        <div class="butterfly f2">🦋</div>
+        <div class="flowers left">🌷🌼🌸🌿</div>
+        <div class="flowers right">🌿🌻🌺🍄</div>
+        <div class="leaf l1">🍃</div>
+        <div class="leaf l2">🍂</div>
+        <div class="leaf l3">🍃</div>
+    </div>
+
+    <!-- ===== Chat window ===== -->
+    <div class="chat-container">
+        <header>
+            <div>
+                <h1>🌿 Varun Chatbot</h1>
+                <p>Your AI Assistant</p>
+            </div>
+            <select id="voice-lang" aria-label="Voice language">
+                <option value="en-IN">English (India)</option>
+                <option value="en-US">English (US)</option>
+                <option value="hi-IN">हिन्दी</option>
+                <option value="te-IN">తెలుగు</option>
+                <option value="ta-IN">தமிழ்</option>
+                <option value="kn-IN">ಕನ್ನಡ</option>
+                <option value="ml-IN">മലയാളം</option>
+            </select>
+        </header>
+
+        <main id="chat-box" aria-live="polite">
+            <div class="message bot">Hello! I am Varun Chatbot. Type your question or tap the 🎤 and speak.</div>
+        </main>
+
+        <div id="voice-status" role="status"></div>
+
+        <div class="input-area">
+            <button id="mic-btn" type="button" title="Speak your question" aria-label="Speak your question">🎤</button>
+            <input
+                type="text"
+                id="user-input"
+                placeholder="Ask me anything..."
+                autocomplete="off"
+            >
+            <button id="send-btn" type="button">Send</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
