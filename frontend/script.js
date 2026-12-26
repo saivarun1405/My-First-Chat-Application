@@ -8,7 +8,7 @@ const voiceStatus = document.getElementById("voice-status");
 // Same address when the backend serves the page, otherwise call port 5000.
 const API_URL = location.port === "5000"
     ? "/api/chat"
-    : "http://localhost:5000/api/chat";
+    : "https://my-first-chat-application-1.onrender.com/";
 
 let conversation = [];
 
